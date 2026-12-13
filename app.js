@@ -139,7 +139,7 @@ function cardLooksStuck(card) {
 
 function revealCards(section) {
     const cards = section.querySelectorAll('.card-item');
-    const isSkills = section.id === 'skills';
+    const isSkills = section.id === 'skills' || section.id === 'education';
     const stagger = isMobileReveal ? 0.03 : isSkills ? 0.06 : 0.08;
     const maxDelay = isMobileReveal ? 0.35 : isSkills ? 0.2 : 0.9;
     // 3D flip often leaves the first skill card edge-on (looks empty)
@@ -170,7 +170,7 @@ function revealSection(section) {
     section.classList.add('animate-fade-in');
 
     if (section.id === 'about') revealAbout(section);
-    if (section.id === 'skills' || section.id === 'projects') revealCards(section);
+    if (section.id === 'skills' || section.id === 'projects' || section.id === 'education') revealCards(section);
     if (section.id === 'contact') revealContact(section);
 }
 
@@ -186,13 +186,13 @@ function isMarkerInViewport(section) {
 }
 
 function revealVisibleSections() {
-    document.querySelectorAll('section#about, section#skills, section#projects, section#contact').forEach((section) => {
+    document.querySelectorAll('section#about, section#skills, section#education, section#projects, section#contact').forEach((section) => {
         if (isMarkerInViewport(section)) revealSection(section);
     });
 }
 
 function revealStuckCards() {
-    ['skills', 'projects'].forEach((id) => {
+    ['skills', 'education', 'projects'].forEach((id) => {
         const section = document.getElementById(id);
         if (!section) return;
 
@@ -220,7 +220,7 @@ const revealObserver = new IntersectionObserver(
     { threshold: 0, rootMargin: '0px 0px 0px 0px' }
 );
 
-document.querySelectorAll('section#about, section#skills, section#projects, section#contact').forEach((section) => {
+document.querySelectorAll('section#about, section#skills, section#education, section#projects, section#contact').forEach((section) => {
     revealObserver.observe(section);
     const marker = section.querySelector('[data-section-reveal]');
     if (marker) revealObserver.observe(marker);
