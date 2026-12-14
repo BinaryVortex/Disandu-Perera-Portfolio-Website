@@ -363,6 +363,18 @@ section {
     opacity: 0;
 }
 
-.contact-form .contact-item {
-    display: inline;
+.contact-form input.contact-item,
+.contact-form textarea.contact-item {
+    display: block;
+    box-sizing: border-box;
+}
+
+.contact-form button.contact-item {
+    display: inline-block;
+    cursor: pointer;
+}
+
+.contact-form button.contact-item:disabled {
+    opacity: 0.7;
+    cursor: wait;
 }
