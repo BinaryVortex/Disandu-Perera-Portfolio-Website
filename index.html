@@ -305,12 +305,12 @@
             <a href="https://www.facebook.com/profile.php?id=61551857484792" class="mx-6"><i class="fab fa-facebook"></i></a>
             <a href="https://www.behance.net/disanduperera" target="_blank" rel="noopener noreferrer" class="mx-6" aria-label="Behance profile"><i class="fab fa-behance"></i></a>
         </div>
-        <form class="max-w-lg mx-auto mt-4 contact-form">
-            <input type="text" id="nameInput" placeholder="Name" class="w-full p-3 mb-4 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item">
-            <input type="email" id="emailInput" placeholder="Email" class="w-full p-3 mb-4 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item">
-            <input type="text" id="subjectInput" placeholder="Subject" class="w-full p-3 mb-4 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item">
-            <textarea placeholder="Message" id="massageInput" class="w-full p-3 mb-4 bg-gray-700 rounded-lg h-32 focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item"></textarea>
-            <button type="submit" class="bg-gray-700 px-6 py-3 rounded-full hover:bg-gradient-to-l hover:from-pink-500 hover:via-purple-500 hover:to-blue-500 contact-item" onclick="sendMail()">Send</button>
+        <form id="contact-form" class="max-w-lg mx-auto mt-4 contact-form" novalidate>
+            <input type="text" id="nameInput" name="name" placeholder="Name" autocomplete="name" required class="w-full p-3 mb-4 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item">
+            <input type="email" id="emailInput" name="email" placeholder="Email" autocomplete="email" required class="w-full p-3 mb-4 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item">
+            <input type="text" id="subjectInput" name="subject" placeholder="Subject" required class="w-full p-3 mb-4 bg-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item">
+            <textarea id="messageInput" name="message" placeholder="Message" required class="w-full p-3 mb-4 bg-gray-700 rounded-lg h-32 focus:outline-none focus:ring-2 focus:ring-blue-500 contact-item"></textarea>
+            <button type="submit" id="contact-submit" class="bg-gray-700 px-6 py-3 rounded-full hover:bg-gradient-to-l hover:from-pink-500 hover:via-purple-500 hover:to-blue-500 contact-item">Send</button>
         </form>
     </section>
 
