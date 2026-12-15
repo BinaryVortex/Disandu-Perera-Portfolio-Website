@@ -1,0 +1,475 @@
+/**
+ * Portfolio assistant — answers from site content (journey, achievements, projects).
+ * No external API keys; updates when you edit journey.js / achievements.js.
+ */
+(function initPortfolioChatbot() {
+    const AVATAR_SRC = "images/profile-avatar.png";
+
+    const SUGGESTED_PROMPTS = [
+        { text: "What does Disandu do?", icon: "fa-user" },
+        { text: "Education background", icon: "fa-graduation-cap" },
+        { text: "Rootcode competition", icon: "fa-trophy" },
+        { text: "How can I contact him?", icon: "fa-paper-plane" },
+    ];
+
+    const STOP_WORDS = new Set([
+        "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+        "have", "has", "had", "do", "does", "did", "will", "would", "could",
+        "should", "may", "might", "must", "shall", "can", "need", "dare",
+        "ought", "used", "to", "of", "in", "for", "on", "with", "at", "by",
+        "from", "up", "about", "into", "through", "during", "before", "after",
+        "above", "below", "between", "out", "off", "over", "under", "again",
+        "further", "then", "once", "here", "there", "when", "where", "why",
+        "how", "all", "each", "few", "more", "most", "other", "some", "such",
+        "no", "nor", "not", "only", "own", "same", "so", "than", "too", "very",
+        "just", "and", "but", "if", "or", "because", "as", "until", "while",
+        "what", "which", "who", "whom", "this", "that", "these", "those", "am",
+        "i", "me", "my", "you", "your", "he", "him", "his", "she", "her", "they",
+        "them", "their", "we", "our", "it", "its", "disandu", "perera", "tell",
+        "know", "please", "thanks", "thank", "hi", "hello", "hey",
+    ]);
+
+    const INTENT_SYNONYMS = {
+        education: ["education", "school", "university", "degree", "study", "college", "iit", "westminster", "vidura", "o-level", "bsc"],
+        skills: ["skill", "skills", "stack", "tech", "technology", "python", "react", "javascript", "backend", "frontend", "tools"],
+        experience: ["work", "job", "internship", "intern", "experience", "career", "99x", "bellvantage", "freelance"],
+        projects: ["project", "projects", "portfolio", "built", "app", "github"],
+        achievements: ["award", "awards", "achievement", "certificate", "rootcode", "competition", "hult", "toastmasters"],
+        journey: ["journey", "timeline", "story", "background", "path"],
+        fyp: ["fyp", "final", "year", "debatetutor", "research", "rag", "thesis"],
+        contact: ["contact", "email", "reach", "hire", "linkedin", "connect", "message"],
+        about: ["who", "about", "introduce", "introduction", "developer", "designer"],
+    };
+
+    let knowledgeEntries = [];
+    let isOpen = false;
+    let isTyping = false;
+
+    function tokenize(text) {
+        return String(text)
+            .toLowerCase()
+            .replace(/[^\w\s+#.-]/g, " ")
+            .split(/\s+/)
+            .filter((w) => w.length > 1 && !STOP_WORDS.has(w));
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function linkifyAnswer(html) {
+        return html
+            .replace(
+                /\[([^\]]+)\]\((#[\w-]+)\)/g,
+                '<a href="$2" class="chatbot-link">$1</a>'
+            )
+            .replace(
+                /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
+                '<a href="$2" class="chatbot-link" target="_blank" rel="noopener noreferrer">$1</a>'
+            );
+    }
+
+    function buildKnowledgeBase() {
+        const entries = [];
+
+        entries.push({
+            id: "profile",
+            weight: 1.2,
+            terms: tokenize(
+                "full stack developer ui ux designer python backend scalable user-centric BinaryVortex happy spreader mentor"
+            ),
+            answer:
+                "Disandu Perera is a **Full Stack Developer & UI/UX Designer** who enjoys scalable, user-centric products — with a particular focus on **backend** and Python. He balances university and industry work, mentors in communities, and shares work on [GitHub](https://github.com/BinaryVortex). Scroll [About](#about) or [My Journey](#journey) for the full story.",
+        });
+
+        entries.push({
+            id: "skills-summary",
+            weight: 1.1,
+            terms: tokenize(
+                "frontend backend html css javascript react nextjs tailwind bootstrap python mysql nestjs node express mongodb vscode cursor figma postman"
+            ),
+            answer:
+                "**Skills (high level):** Frontend — HTML/CSS, JavaScript, React, Next.js, Tailwind, Bootstrap. Backend — Python, Node, NestJS, Express, MySQL, MongoDB. Tools — VS Code, Cursor, IntelliJ, GitHub/GitLab, Figma, Postman. See the [Skills](#skills) section for proficiency bars.",
+        });
+
+        entries.push({
+            id: "contact",
+            weight: 1.4,
+            terms: tokenize("contact linkedin github facebook behance email form hire collaborate"),
+            answer:
+                "You can reach Disandu via the [contact form](#contact), [LinkedIn](https://www.linkedin.com/in/disandu-perera-8bb931264/), [GitHub](https://github.com/BinaryVortex), [Behance](https://www.behance.net/disanduperera), or Facebook (links in [Get in Touch](#contact)). For hiring or collaborations, the contact form works best.",
+        });
+
+        if (typeof JOURNEY_MILESTONES !== "undefined") {
+            JOURNEY_MILESTONES.forEach((m) => {
+                const detailText = (m.details || []).join(" ");
+                const terms = new Set([
+                    ...tokenize(`${m.title} ${m.summary} ${m.category} ${m.date} ${detailText}`),
+                ]);
+                if (m.category === "education") INTENT_SYNONYMS.education.forEach((k) => terms.add(k.replace(/-/g, "")));
+                if (m.category === "professional") INTENT_SYNONYMS.experience.forEach((k) => terms.add(k));
+                if (m.id.includes("debatetutor")) INTENT_SYNONYMS.fyp.forEach((k) => terms.add(k));
+
+                let answer = `**${m.title}** (${m.date}) — ${m.summary}`;
+                if (m.details && m.details.length) {
+                    answer += "\n\n" + m.details.map((d) => `• ${d}`).join("\n");
+                }
+                answer += "\n\nMore in [My Journey](#journey).";
+
+                entries.push({
+                    id: `journey-${m.id}`,
+                    weight: m.category === "project" ? 1.3 : 1,
+                    terms,
+                    answer,
+                });
+            });
+        }
+
+        if (typeof ACHIEVEMENT_GROUPS !== "undefined") {
+            ACHIEVEMENT_GROUPS.forEach((group) => {
+                (group.items || []).forEach((item) => {
+                    const terms = new Set(tokenize(`${item.title} ${item.date} ${item.description || ""} ${group.title}`));
+                    if (item.kind === "competition") {
+                        ["rootcode", "triathlon", "competition", "semi", "finalist"].forEach((t) => terms.add(t));
+                    }
+                    let answer = `**${item.title}** (${item.date})`;
+                    if (item.stages && item.stages.length) {
+                        answer += "\n\n" + item.stages.map((s) => `• **${s.label}** — ${s.detail}`).join("\n");
+                    } else if (item.lines && item.lines.length) {
+                        answer += "\n\n" + item.lines.map((l) => `• ${l}`).join("\n");
+                    } else if (item.description) {
+                        answer += `\n\n${item.description}`;
+                    }
+                    answer += "\n\nListed under [Achievements](#achievements).";
+
+                    entries.push({
+                        id: `ach-${item.id}`,
+                        weight: item.kind === "competition" ? 1.35 : 1,
+                        terms,
+                        answer,
+                    });
+                });
+            });
+        }
+
+        document.querySelectorAll("#projects .project-card").forEach((card, index) => {
+            const title = card.querySelector("h3")?.textContent?.trim() || `Project ${index + 1}`;
+            const paras = [...card.querySelectorAll("p")].map((p) => p.textContent.trim());
+            const desc = paras[0] || "";
+            const stack = paras[1] || "";
+            const href = card.querySelector("a[href]")?.getAttribute("href") || "";
+            const terms = new Set(tokenize(`${title} ${desc} ${stack} project`));
+
+            let answer = `**${title}** — ${desc}`;
+            if (stack) answer += `\n\n_Tech:_ ${stack}`;
+            if (href) answer += `\n\n[View project](${href})`;
+            else answer += "\n\nSee [Projects](#projects) on this site.";
+
+            entries.push({ id: `proj-${index}`, weight: 0.9, terms, answer });
+        });
+
+        knowledgeEntries = entries;
+    }
+
+    function scoreQueryAgainstEntry(queryTokens, entry) {
+        let score = 0;
+        const termList = entry.terms instanceof Set ? entry.terms : new Set(entry.terms);
+        for (const t of queryTokens) {
+            if (termList.has(t)) score += 2;
+            for (const term of termList) {
+                if (term.length > 3 && (term.includes(t) || t.includes(term))) score += 0.5;
+            }
+        }
+        return score * (entry.weight || 1);
+    }
+
+    function detectIntents(queryTokens) {
+        const intents = [];
+        for (const [intent, words] of Object.entries(INTENT_SYNONYMS)) {
+            if (words.some((w) => queryTokens.includes(w) || queryTokens.some((qt) => qt.includes(w) || w.includes(qt)))) {
+                intents.push(intent);
+            }
+        }
+        return intents;
+    }
+
+    function formatMarkdownLite(text) {
+        const escaped = escapeHtml(text);
+        const withBold = escaped.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        const withItalic = withBold.replace(/_([^_]+)_/g, "<em>$1</em>");
+        const withBreaks = withItalic.replace(/\n/g, "<br>");
+        return linkifyAnswer(withBreaks);
+    }
+
+    function getReply(userText) {
+        const raw = userText.trim();
+        if (!raw) return null;
+
+        const lower = raw.toLowerCase();
+        if (/^(hi|hello|hey|yo)\b/.test(lower)) {
+            return "Hey! I'm Disandu's portfolio assistant. Ask about his **education**, **work at 99x**, **skills**, **projects**, **Rootcode**, **FYP (DebateTutor)**, or **how to contact** him — or tap a suggestion below.";
+        }
+        if (/thank/.test(lower)) {
+            return "You're welcome! Feel free to ask anything else about Disandu, or use the [contact form](#contact) if you'd like to speak with him directly.";
+        }
+
+        const queryTokens = tokenize(raw);
+        if (!queryTokens.length) {
+            return "Try asking about his degree, internships, tech stack, achievements, or final-year project **DebateTutor**.";
+        }
+
+        const intents = detectIntents(queryTokens);
+        const intentBoost = {
+            about: ["profile"],
+            contact: ["contact"],
+            skills: ["skills-summary"],
+            fyp: (id) => id.includes("debatetutor"),
+            achievements: (id) => id.startsWith("ach-"),
+            journey: (id) => id.startsWith("journey-"),
+            projects: (id) => id.startsWith("proj-"),
+        };
+
+        let ranked = knowledgeEntries
+            .map((entry) => ({
+                entry,
+                score: scoreQueryAgainstEntry(queryTokens, entry),
+            }))
+            .filter((r) => r.score > 0)
+            .sort((a, b) => b.score - a.score);
+
+        for (const intent of intents) {
+            const boost = intentBoost[intent];
+            if (typeof boost === "function") {
+                ranked = ranked.map((r) => (boost(r.entry.id) ? { ...r, score: r.score + 3 } : r));
+            } else if (Array.isArray(boost)) {
+                ranked = ranked.map((r) => (boost.includes(r.entry.id) ? { ...r, score: r.score + 4 } : r));
+            }
+            ranked.sort((a, b) => b.score - a.score);
+        }
+
+        if (ranked.length === 0) {
+            return "I'm not sure about that from this portfolio alone. Try **education**, **99x**, **skills**, **Rootcode**, **projects**, or **contact** — or message him via the [contact form](#contact).";
+        }
+
+        const top = ranked[0];
+        if (intents.includes("projects") && ranked.filter((r) => r.entry.id.startsWith("proj-")).length > 3 && top.score < 6) {
+            const names = ranked
+                .filter((r) => r.entry.id.startsWith("proj-"))
+                .slice(0, 8)
+                .map((r) => r.entry.answer.split("**")[1])
+                .filter(Boolean);
+            return `Disandu has many projects on this site — for example: **${names.join("**, **")}**. Ask about a specific one (e.g. Crypto App, Weather App, DebateTutor), or browse [Projects](#projects).`;
+        }
+
+        if (top.score < 2.5 && ranked.length > 1) {
+            const secondary = ranked[1];
+            return `${top.entry.answer}\n\n_Related:_ ${secondary.entry.answer.split("\n")[0].replace(/\*\*/g, "")}`;
+        }
+
+        return top.entry.answer;
+    }
+
+    function botAvatarHtml() {
+        return `<img src="${AVATAR_SRC}" alt="" class="portfolio-chatbot__avatar" width="32" height="32" decoding="async">`;
+    }
+
+    function userAvatarHtml() {
+        return `<span class="portfolio-chatbot__avatar portfolio-chatbot__avatar--user" aria-hidden="true"><i class="fas fa-user"></i></span>`;
+    }
+
+    function createWidget() {
+        const root = document.createElement("div");
+        root.className = "portfolio-chatbot";
+        root.innerHTML = `
+            <button type="button" class="portfolio-chatbot__backdrop" id="chatbot-backdrop" tabindex="-1" aria-hidden="true" hidden></button>
+            <div id="chatbot-panel" class="portfolio-chatbot__panel" role="dialog" aria-label="Portfolio assistant" aria-modal="true" hidden>
+                <header class="portfolio-chatbot__header">
+                    <div class="portfolio-chatbot__header-main">
+                        <img src="${AVATAR_SRC}" alt="" class="portfolio-chatbot__header-avatar" width="40" height="40" decoding="async">
+                        <div class="portfolio-chatbot__header-text">
+                            <p class="portfolio-chatbot__title">Ask about Disandu</p>
+                            <p class="portfolio-chatbot__status"><span class="portfolio-chatbot__status-dot" aria-hidden="true"></span>Portfolio guide · instant answers</p>
+                        </div>
+                    </div>
+                    <button type="button" class="portfolio-chatbot__close" id="chatbot-close" aria-label="Close chat">
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                    </button>
+                </header>
+                <div class="portfolio-chatbot__messages-wrap">
+                    <div class="portfolio-chatbot__messages" id="chatbot-messages" tabindex="0"></div>
+                </div>
+                <div class="portfolio-chatbot__chips-wrap">
+                    <p class="portfolio-chatbot__chips-label">Suggestions</p>
+                    <div class="portfolio-chatbot__chips" id="chatbot-chips"></div>
+                </div>
+                <form class="portfolio-chatbot__form" id="chatbot-form">
+                    <label class="sr-only" for="chatbot-input">Your question</label>
+                    <div class="portfolio-chatbot__composer">
+                        <input type="text" id="chatbot-input" class="portfolio-chatbot__input" placeholder="Type your question…" autocomplete="off" maxlength="500" />
+                        <button type="submit" class="portfolio-chatbot__send" aria-label="Send message">
+                            <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <button type="button" class="portfolio-chatbot__toggle" id="chatbot-toggle" aria-expanded="false" aria-controls="chatbot-panel">
+                <span class="portfolio-chatbot__toggle-icon portfolio-chatbot__toggle-icon--open" aria-hidden="true"><i class="fas fa-comment-dots"></i></span>
+                <span class="portfolio-chatbot__toggle-icon portfolio-chatbot__toggle-icon--close" aria-hidden="true"><i class="fas fa-chevron-down"></i></span>
+                <span class="portfolio-chatbot__toggle-label">Ask me</span>
+            </button>
+        `;
+        document.body.appendChild(root);
+
+        const panel = root.querySelector("#chatbot-panel");
+        return {
+            root,
+            panel,
+            backdrop: root.querySelector("#chatbot-backdrop"),
+            toggle: root.querySelector("#chatbot-toggle"),
+            close: root.querySelector("#chatbot-close"),
+            messages: panel.querySelector("#chatbot-messages"),
+            chips: panel.querySelector("#chatbot-chips"),
+            form: panel.querySelector("#chatbot-form"),
+            input: panel.querySelector("#chatbot-input"),
+        };
+    }
+
+    function appendMessage(role, htmlContent) {
+        const el = document.createElement("div");
+        el.className = `portfolio-chatbot__msg portfolio-chatbot__msg--${role}`;
+        if (role === "bot") {
+            el.innerHTML = `${botAvatarHtml()}<div class="portfolio-chatbot__bubble">${htmlContent}</div>`;
+        } else {
+            el.innerHTML = `<div class="portfolio-chatbot__bubble">${htmlContent}</div>${userAvatarHtml()}`;
+        }
+        ui.messages.appendChild(el);
+        window.requestAnimationFrame(() => {
+            el.classList.add("portfolio-chatbot__msg--show");
+        });
+        ui.messages.scrollTo({ top: ui.messages.scrollHeight, behavior: "smooth" });
+    }
+
+    function showTyping() {
+        const el = document.createElement("div");
+        el.className = "portfolio-chatbot__msg portfolio-chatbot__msg--bot portfolio-chatbot__msg--show";
+        el.id = "chatbot-typing";
+        el.innerHTML = `${botAvatarHtml()}<div class="portfolio-chatbot__bubble portfolio-chatbot__typing" aria-label="Assistant is typing"><span></span><span></span><span></span></div>`;
+        ui.messages.appendChild(el);
+        ui.messages.scrollTo({ top: ui.messages.scrollHeight, behavior: "smooth" });
+    }
+
+    function hideTyping() {
+        document.getElementById("chatbot-typing")?.remove();
+    }
+
+    function renderChips() {
+        ui.chips.innerHTML = "";
+        SUGGESTED_PROMPTS.forEach((prompt) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "portfolio-chatbot__chip";
+            btn.innerHTML = `<i class="fas ${prompt.icon}" aria-hidden="true"></i><span>${escapeHtml(prompt.text)}</span>`;
+            btn.addEventListener("click", () => {
+                ui.input.value = prompt.text;
+                ui.form.requestSubmit();
+            });
+            ui.chips.appendChild(btn);
+        });
+    }
+
+    const PANEL_ANIM_MS = 280;
+
+    function setOpen(open) {
+        isOpen = open;
+        ui.root.classList.toggle("portfolio-chatbot--open", open);
+        ui.toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        ui.toggle.setAttribute("aria-label", open ? "Close assistant chat" : "Open assistant chat");
+
+        if (open) {
+            ui.backdrop.hidden = false;
+            ui.panel.hidden = false;
+            window.requestAnimationFrame(() => {
+                ui.root.classList.add("portfolio-chatbot--visible");
+            });
+            ui.input.focus({ preventScroll: true });
+            document.body.classList.add("portfolio-chatbot-open");
+        } else {
+            ui.root.classList.remove("portfolio-chatbot--visible");
+            document.body.classList.remove("portfolio-chatbot-open");
+            window.setTimeout(() => {
+                if (isOpen) return;
+                ui.panel.hidden = true;
+                ui.backdrop.hidden = true;
+            }, PANEL_ANIM_MS);
+        }
+    }
+
+    function handleUserMessage(text) {
+        appendMessage("user", escapeHtml(text));
+        ui.input.value = "";
+        if (isTyping) return;
+        isTyping = true;
+        showTyping();
+
+        const delay = 400 + Math.min(text.length * 12, 800);
+        window.setTimeout(() => {
+            hideTyping();
+            const reply = getReply(text);
+            if (reply) appendMessage("bot", formatMarkdownLite(reply));
+            isTyping = false;
+        }, delay);
+    }
+
+    let ui;
+
+    function boot() {
+        buildKnowledgeBase();
+        ui = createWidget();
+        renderChips();
+
+        appendMessage(
+            "bot",
+            formatMarkdownLite(
+                "Hi! I can answer questions about **Disandu** using this portfolio — education, experience, skills, projects, and achievements. What would you like to know?"
+            )
+        );
+
+        ui.toggle.addEventListener("click", () => setOpen(!isOpen));
+        ui.close.addEventListener("click", () => setOpen(false));
+        ui.backdrop.addEventListener("click", () => setOpen(false));
+
+        ui.form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const text = ui.input.value.trim();
+            if (!text) return;
+            if (!isOpen) setOpen(true);
+            handleUserMessage(text);
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && isOpen) setOpen(false);
+        });
+
+        ui.messages.addEventListener("click", (e) => {
+            const link = e.target.closest("a.chatbot-link");
+            if (!link) return;
+            const href = link.getAttribute("href");
+            if (href && href.startsWith("#")) {
+                e.preventDefault();
+                setOpen(false);
+                const target = document.querySelector(href);
+                if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+    } else {
+        boot();
+    }
+})();
