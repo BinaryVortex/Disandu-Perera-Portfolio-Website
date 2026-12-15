@@ -685,4 +685,239 @@ section {
     .journey-panel {
         animation: none;
     }
+
+    .achievement-card {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+/* —— Achievements (matches skill / journey cards) —— */
+#achievements.achievements-section {
+    min-height: auto;
+}
+
+.achievement-group {
+    margin-bottom: 1.5rem;
+}
+
+.achievement-group:last-child {
+    margin-bottom: 0;
+}
+
+.achievement-group-header h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #f3f4f6;
+}
+
+.achievement-group-header p {
+    margin: 0 0 0.65rem;
+    color: #9ca3af;
+    font-size: 0.95rem;
+}
+
+.achievement-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    max-width: 44rem;
+    margin: 0 auto;
+}
+
+.achievement-card {
+    scroll-margin-top: 6rem;
+    position: relative;
+    background: #2d2d2d;
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    border-radius: 0.5rem;
+    padding: 0.9rem 1rem;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.3s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.achievement-card--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.achievement-card--visible:hover {
+    border-color: rgba(96, 165, 250, 0.55);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.18);
+    transform: translateY(-2px);
+}
+
+.achievement-card--no-motion {
+    transition: none;
+}
+
+.achievement-card--no-motion:hover {
+    transform: none;
+}
+
+.achievement-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.achievement-date {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #93c5fd;
+}
+
+.achievement-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    color: #dbeafe;
+    background: rgba(59, 130, 246, 0.15);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.achievement-badge i {
+    margin-right: 0.25rem;
+    color: #60a5fa;
+}
+
+.achievement-title {
+    margin: 0 0 0.3rem;
+    line-height: 1.35;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.achievement-description,
+.achievement-meta,
+.achievement-progress-label {
+    margin: 0 0 0.45rem;
+    color: #d1d5db;
+    line-height: 1.55;
+    font-size: 0.92rem;
+}
+
+.achievement-progress-label {
+    margin-top: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.achievement-stages {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.35rem;
+}
+
+.achievement-stage {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    background: #374151;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.achievement-stage--highlight {
+    border-color: rgba(59, 130, 246, 0.55);
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.18), rgba(55, 65, 81, 0.95));
+}
+
+.achievement-stage-label {
+    font-weight: 600;
+    color: #f3f4f6;
+    font-size: 0.9rem;
+}
+
+.achievement-stage-detail {
+    color: #bfdbfe;
+    font-size: 0.86rem;
+}
+
+/* Rootcode / competition card — airier progression blocks */
+.achievement-card--competition .achievement-progress-label {
+    margin-top: 0.55rem;
+    margin-bottom: 0.5rem;
+}
+
+.achievement-card--competition .achievement-stages {
+    gap: 0.6rem;
+}
+
+.achievement-card--competition .achievement-stage {
+    gap: 0.4rem;
+    padding: 0.75rem 0.9rem;
+    background: rgba(55, 65, 81, 0.65);
+    border-color: rgba(96, 165, 250, 0.22);
+}
+
+.achievement-card--competition .achievement-stage--highlight {
+    background: rgba(37, 99, 235, 0.12);
+    border-color: rgba(96, 165, 250, 0.45);
+    box-shadow: none;
+}
+
+.achievement-card--competition .achievement-stage-label {
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+
+.achievement-card--competition .achievement-stage-detail {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: #d1d5db;
+}
+
+.achievement-cert {
+    margin: 0.85rem 0 0;
+}
+
+.achievement-cert-img {
+    display: block;
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    background: rgba(17, 24, 39, 0.45);
+}
+
+.achievement-verify {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.75rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: rgba(55, 65, 81, 0.65);
+    color: #dbeafe;
+    text-decoration: none;
+    font-size: 0.82rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.achievement-verify:hover {
+    color: #fff;
+    background: rgba(59, 130, 246, 0.22);
+    border-color: rgba(96, 165, 250, 0.55);
+}
+
+@media (min-width: 768px) {
+    .achievement-grid {
+        gap: 0.55rem;
+    }
 }

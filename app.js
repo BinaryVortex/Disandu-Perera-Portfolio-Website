@@ -158,6 +158,11 @@ function revealJourney(section) {
     if (intro) intro.classList.add('animate-fade-in');
 }
 
+function revealAchievements(section) {
+    const intro = section.querySelector('.achievements-intro');
+    if (intro) intro.classList.add('animate-fade-in');
+}
+
 function revealContact(section) {
     const contactItems = section.querySelectorAll('.contact-item');
     const stagger = isMobileReveal ? 80 : 150;
@@ -176,6 +181,7 @@ function revealSection(section) {
 
     if (section.id === 'about') revealAbout(section);
     if (section.id === 'journey') revealJourney(section);
+    if (section.id === 'achievements') revealAchievements(section);
     if (section.id === 'skills' || section.id === 'projects') revealCards(section);
     if (section.id === 'contact') revealContact(section);
 }
@@ -192,7 +198,7 @@ function isMarkerInViewport(section) {
 }
 
 function revealVisibleSections() {
-    document.querySelectorAll('section#about, section#journey, section#skills, section#projects, section#contact').forEach((section) => {
+    document.querySelectorAll('section#about, section#journey, section#achievements, section#skills, section#projects, section#contact').forEach((section) => {
         if (isMarkerInViewport(section)) revealSection(section);
     });
 }
@@ -226,7 +232,7 @@ const revealObserver = new IntersectionObserver(
     { threshold: 0, rootMargin: '0px 0px 0px 0px' }
 );
 
-document.querySelectorAll('section#about, section#journey, section#skills, section#projects, section#contact').forEach((section) => {
+document.querySelectorAll('section#about, section#journey, section#achievements, section#skills, section#projects, section#contact').forEach((section) => {
     revealObserver.observe(section);
     const marker = section.querySelector('[data-section-reveal]');
     if (marker) revealObserver.observe(marker);
