@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -26,6 +26,7 @@
             <ul id="nav-menu" class="nav-menu">
                 <li><a href="#home">Home</a></li>
                 <li><a href="#about">About</a></li>
+                <li><a href="#journey">Journey</a></li>
                 <li><a href="#skills">Skills</a></li>
                 <li><a href="#projects">Projects</a></li>
                 <li><a href="#contact">Contact</a></li>
@@ -57,6 +58,20 @@
         <div class="about-content">
             <h2 class="text-3xl font-bold mb-10 animate-fade-in">About Me</h2>
             <p class="text-lg max-w-3xl mx-auto mb-6 text-left">I am a passionate Python enthusiast, full-stack developer, and UI/UX designer focused on building scalable, user-centric applications. While I enjoy working across the full stack, I am particularly drawn to backend development, where I design efficient architectures and solve complex challenges. Balancing education and professional work has strengthened my adaptability and time management. With a strong foundation in software development and UX design, I deliver high-quality, maintainable solutions that drive business success. As a happy spreader, I thrive on fostering positivity, collaboration, and growth, always eager to share knowledge, mentor, and contribute to impactful projects. Let’s connect and create something meaningful together!</p>
+        </div>
+    </section>
+
+    <!-- My Journey Section -->
+    <section id="journey" class="py-20 container mx-auto px-4 relative z-10 journey-section">
+        <div class="journey-intro text-center mb-12">
+            <h2 class="text-3xl font-bold mb-4 animate-fade-in" data-section-reveal>My Journey</h2>
+            <p class="text-lg text-gray-300 max-w-3xl mx-auto">From curiosity to creation an evolving journey through technology, engineering, research and innovation.</p>
+        </div>
+        <div class="journey-timeline-wrap">
+            <div class="journey-rail" aria-hidden="true">
+                <div class="journey-rail-fill" id="journey-rail-fill"></div>
+            </div>
+            <div id="journey-milestones" class="journey-milestones" role="list"></div>
         </div>
     </section>
 
@@ -317,6 +332,7 @@
     </section>
 
     <script src="app.js"></script>
+    <script src="journey.js"></script>
     <script src="email.js"></script>
 </body>
 </html>
