@@ -141,7 +141,7 @@ const JOURNEY_MILESTONES = [
             "Technical projects and publications.",
         ],
         achievements: [],
-        links: [{ label: "ML Notes (GitHub)", href: "https://github.com/BinaryVortex/Machine-Learning-Notes", external: true }],
+        links: [{ label: "Medium", href: "https://medium.com/@disandup1", external: true }],
     },
     {
         id: "debatetutor-2026",
