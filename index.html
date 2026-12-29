@@ -58,7 +58,8 @@
         <canvas id="about-canvas" class="absolute top-0 left-0 w-full h-full pointer-events-none"></canvas>
         <div class="about-content">
             <h2 class="text-3xl font-bold mb-10 animate-fade-in">About Me</h2>
-            <p class="text-lg max-w-3xl mx-auto mb-6 text-left">I am a passionate Python enthusiast, full-stack developer, and UI/UX designer focused on building scalable, user-centric applications. While I enjoy working across the full stack, I am particularly drawn to backend development, where I design efficient architectures and solve complex challenges. Balancing education and professional work has strengthened my adaptability and time management. With a strong foundation in software development and UX design, I deliver high-quality, maintainable solutions that drive business success. As a happy spreader, I thrive on fostering positivity, collaboration, and growth, always eager to share knowledge, mentor, and contribute to impactful projects. Let’s connect and create something meaningful together!</p>
+            <p id="about-text" class="about-text text-lg max-w-3xl mx-auto mb-4 text-left">I am a passionate Python enthusiast, full-stack developer, and UI/UX designer focused on building scalable, user-centric applications. While I enjoy working across the full stack, I am particularly drawn to backend development, where I design efficient architectures and solve complex challenges. Balancing education and professional work has strengthened my adaptability and time management. With a strong foundation in software development and UX design, I deliver high-quality, maintainable solutions that drive business success. As a happy spreader, I thrive on fostering positivity, collaboration, and growth, always eager to share knowledge, mentor, and contribute to impactful projects. Let’s connect and create something meaningful together!</p>
+            <button type="button" id="about-expand" class="about-expand" aria-expanded="false" aria-controls="about-text" hidden>Full About</button>
         </div>
     </section>
 
@@ -344,8 +345,9 @@
     <script src="app.js"></script>
     <script src="journey.js"></script>
     <script src="achievements.js"></script>
-    <script src="chatbot-faq.js"></script>
-    <script src="chatbot.js"></script>
+    <script src="chatbot-faq.js?v=4"></script>
+    <script src="chatbot-knowledge.js?v=4"></script>
+    <script src="chatbot.js?v=4"></script>
     <script src="email.js"></script>
 </body>
 </html>
