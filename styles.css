@@ -296,6 +296,42 @@ body.nav-menu-open {
     pointer-events: none;
 }
 
+.about-expand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    padding: 0.45rem 1rem;
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    border-radius: 9999px;
+    background: rgba(37, 99, 235, 0.15);
+    color: #bfdbfe;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.about-expand:hover {
+    background: rgba(59, 130, 246, 0.28);
+    border-color: rgba(147, 197, 253, 0.55);
+    color: #fff;
+}
+
+.about-expand:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .about-text.about-text--clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
 .skill-item {
     margin-bottom: 1rem;
 }
@@ -1198,6 +1234,8 @@ section {
     font-size: 0.84rem;
     line-height: 1.55;
     color: #e5e7eb;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .portfolio-chatbot__msg--bot .portfolio-chatbot__bubble {
@@ -1488,15 +1526,48 @@ section {
     border: 0;
 }
 
-@media (max-width: 479px) {
+@media (max-width: 640px) {
     .portfolio-chatbot__panel {
-        right: 50%;
-        transform: translateX(50%) translateY(16px) scale(0.96);
-        width: calc(100vw - 1.25rem);
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+        z-index: 61;
+        border-radius: 1.15rem 1.15rem 0 0;
+        border-bottom: none;
+        transform: translateY(100%);
+        transform-origin: bottom center;
     }
 
     .portfolio-chatbot--visible .portfolio-chatbot__panel {
-        transform: translateX(50%) translateY(0) scale(1);
+        transform: translateY(0);
+    }
+
+    .portfolio-chatbot__title {
+        font-size: 0.92rem;
+    }
+
+    .portfolio-chatbot__status {
+        font-size: 0.68rem;
+    }
+
+    .portfolio-chatbot__input {
+        font-size: 16px;
+    }
+
+    .portfolio-chatbot--open .portfolio-chatbot__toggle {
+        position: fixed;
+        right: max(1rem, env(safe-area-inset-right));
+        bottom: max(1rem, env(safe-area-inset-bottom));
+        z-index: 62;
+    }
+
+    .portfolio-chatbot--open .portfolio-chatbot__form {
+        padding-bottom: calc(0.85rem + 3.75rem + env(safe-area-inset-bottom, 0px));
     }
 }
 

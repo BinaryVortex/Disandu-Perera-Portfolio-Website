@@ -1,5 +1,6 @@
 /**
  * Portfolio assistant — answers from site content (journey, achievements, projects).
+ * Secondary tier: chatbot-knowledge.js when primary match confidence is low.
  * No external API keys; updates when you edit journey.js / achievements.js.
  */
 (function initPortfolioChatbot() {
@@ -34,7 +35,21 @@
         skills: ["skill", "skills", "stack", "tech", "technology", "python", "react", "javascript", "backend", "frontend", "tools"],
         experience: ["work", "job", "internship", "intern", "experience", "career", "99x", "bellvantage", "freelance"],
         projects: ["project", "projects", "portfolio", "built", "app", "github"],
-        achievements: ["award", "awards", "achievement", "certificate", "rootcode", "competition", "hult", "toastmasters"],
+        achievements: [
+            "award",
+            "awards",
+            "achievement",
+            "achievements",
+            "acheievement",
+            "acheivements",
+            "certificate",
+            "rootcode",
+            "competition",
+            "hult",
+            "toastmasters",
+            "honors",
+            "honours",
+        ],
         journey: ["journey", "timeline", "story", "background", "path"],
         fyp: ["fyp", "final", "year", "debatetutor", "research", "rag", "thesis"],
         contact: ["contact", "email", "reach", "hire", "linkedin", "connect", "message"],
@@ -42,10 +57,12 @@
     };
 
     const CONFIDENCE_MIN = 3;
+    const SECONDARY_CONFIDENCE_MIN = 2;
     const MORE_QUERY_RE = /^(tell me more|more details?|more info|elaborate|expand|go on|continue|yes,? please)\b/i;
 
     let knowledgeEntries = [];
     let knowledgeById = new Map();
+    let secondaryKnowledgeEntries = [];
     let isOpen = false;
     let isTyping = false;
     const conversation = { lastEntryId: null };
@@ -96,16 +113,15 @@
         const aboutEl = document.querySelector("#about .about-content p");
         if (aboutEl) {
             const aboutText = aboutEl.textContent.trim();
-            const aboutShort =
-                aboutText.length > 260 ? `${aboutText.slice(0, 260).trim()}…` : aboutText;
             pushEntry(entries, {
                 id: "about-page",
                 weight: 1.25,
                 terms: tokenize(aboutText),
                 phrases: ["about disandu", "about me", "personality", "passionate python"],
-                answerShort: `${aboutShort}\n\n[Full About](#about)`,
+                answerShort:
+                    "Disandu is a **Python enthusiast**, **full-stack developer**, and **UI/UX designer** focused on scalable, user-centric apps—especially **backend architecture** and complex problem-solving. He balances study with industry work and enjoys mentoring and collaboration. [Full About](#about)",
                 answerDetail: `${aboutText}\n\n[About section](#about)`,
-                followUps: ["Work experience at 99x", "Main technical skills", "How can I contact him?"],
+                followUps: ["Tell me more", "Work experience at 99x", "Main technical skills"],
             });
         }
 
@@ -191,6 +207,27 @@
             });
         }
 
+        pushEntry(entries, {
+            id: "achievements-summary",
+            weight: 1.55,
+            terms: tokenize(
+                "achievements awards competition certificates recognition workshops rootcode hult prize toastmasters quality week quest infinitus foundation westminster"
+            ),
+            phrases: [
+                "what are his achievements",
+                "his achievements",
+                "list achievements",
+                "awards and achievements",
+                "achievements",
+                "any awards",
+            ],
+            answerShort:
+                "Highlights: **Rootcode Tech Triathlon 2026** (semi-finalist **Top 12**, finale **Top 6** of 170 teams), academic/pro certificates (Westminster foundation, PM, Hult Prize qualifier), and workshops (Quality Week **99x**, InsightX ML, Toastmasters, TED-Ed, AnalytIQ). See [Achievements](#achievements).",
+            answerDetail:
+                "Verified items on this site include **competition** (Rootcode Tech Triathlon 2026 — Top 12 semi-finalist, Top 6 grand finale of 170 teams), **Quest Infinitus** creds, **Foundation Certificate** (Westminster), **Project Management** certificates, **Hult Prize** on-campus qualifier, and **professional development** (Quality Week 99x, InsightX, Toastmasters, TED-Ed, AnalytIQ). Full list: [Achievements](#achievements).",
+            followUps: ["Rootcode competition", "Education background", "Other achievements"],
+        });
+
         if (typeof ACHIEVEMENT_GROUPS !== "undefined") {
             ACHIEVEMENT_GROUPS.forEach((group) => {
                 (group.items || []).forEach((item) => {
@@ -260,9 +297,64 @@
         knowledgeById = new Map(entries.map((e) => [e.id, e]));
     }
 
+    function buildSecondaryKnowledge() {
+        secondaryKnowledgeEntries = [];
+        if (typeof CHATBOT_SECONDARY_KB === "undefined") return;
+
+        CHATBOT_SECONDARY_KB.forEach((section) => {
+            pushEntry(secondaryKnowledgeEntries, {
+                id: section.id,
+                weight: 1.1,
+                terms: tokenize(section.terms),
+                phrases: section.phrases || [],
+                answerShort: section.answerShort,
+                answerDetail: section.answerDetail,
+                followUps: section.followUps || [],
+            });
+        });
+
+        secondaryKnowledgeEntries.forEach((entry) => knowledgeById.set(entry.id, entry));
+    }
+
+    function getSecondaryReply(queryTokens, normalized, intents) {
+        if (!secondaryKnowledgeEntries.length) return null;
+
+        const secondaryIntentBoost = {
+            about: ["kb-who"],
+            education: ["kb-education"],
+            skills: ["kb-skills"],
+            experience: ["kb-work"],
+            projects: ["kb-projects"],
+            achievements: ["kb-community"],
+            fyp: ["kb-research"],
+            contact: ["kb-contact"],
+            journey: ["kb-work", "kb-education", "kb-future"],
+        };
+
+        let ranked = secondaryKnowledgeEntries
+            .map((entry) => ({
+                entry,
+                score: scoreQueryAgainstEntry(queryTokens, normalized, entry),
+            }))
+            .filter((r) => r.score > 0)
+            .sort((a, b) => b.score - a.score);
+
+        for (const intent of intents) {
+            const boost = secondaryIntentBoost[intent];
+            if (!boost) continue;
+            ranked = ranked.map((r) => (boost.includes(r.entry.id) ? { ...r, score: r.score + 4 } : r));
+            ranked.sort((a, b) => b.score - a.score);
+        }
+
+        if (ranked.length === 0 || ranked[0].score < SECONDARY_CONFIDENCE_MIN) return null;
+
+        const packed = packageReply(ranked[0].entry, false);
+        return { ...packed, confidence: ranked[0].score };
+    }
+
     function enrichQueryTokens(raw) {
-        const lower = raw.toLowerCase();
-        const set = new Set(tokenize(raw));
+        const lower = fixQueryTypos(raw.toLowerCase());
+        const set = new Set(tokenize(lower));
         if (typeof CHATBOT_PHRASE_ALIASES !== "undefined") {
             CHATBOT_PHRASE_ALIASES.forEach(({ match, terms }) => {
                 if (lower.includes(match)) terms.forEach((t) => set.add(t.replace(/-/g, "")));
@@ -278,6 +370,47 @@
             if (p && lowerQuery.includes(p)) score += 10;
         });
         return score;
+    }
+
+    function fixQueryTypos(text) {
+        return String(text)
+            .replace(/\bacheivements\b/gi, "achievements")
+            .replace(/\bacheievement\b/gi, "achievement")
+            .replace(/\bacheivments\b/gi, "achievements")
+            .replace(/\bacheivment\b/gi, "achievement");
+    }
+
+    function normalizeUserQuery(lowerQuery) {
+        return fixQueryTypos(lowerQuery)
+            .replace(/[?!.,;:]+$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function findExactPhraseEntry(normalizedQuery) {
+        for (const entry of knowledgeEntries) {
+            for (const phrase of entry.phrases || []) {
+                const p = phrase.toLowerCase().trim();
+                if (p && p === normalizedQuery) return entry;
+            }
+        }
+        return null;
+    }
+
+    /** Longest matching curated phrase (works when stop words leave no query tokens). */
+    function findEntryByPhrase(lowerQuery) {
+        let bestEntry = null;
+        let bestLen = 0;
+        for (const entry of knowledgeEntries) {
+            for (const phrase of entry.phrases || []) {
+                const p = phrase.toLowerCase().trim();
+                if (p && lowerQuery.includes(p) && p.length > bestLen) {
+                    bestEntry = entry;
+                    bestLen = p.length;
+                }
+            }
+        }
+        return bestEntry;
     }
 
     function scoreQueryAgainstEntry(queryTokens, lowerQuery, entry) {
@@ -328,6 +461,30 @@
         if (!raw) return null;
 
         const lower = raw.toLowerCase();
+        const normalized = normalizeUserQuery(lower);
+
+        const exactPhraseEntry = findExactPhraseEntry(normalized);
+        if (exactPhraseEntry) {
+            const packed = packageReply(exactPhraseEntry, false);
+            return { ...packed, confidence: 10 };
+        }
+
+        if (
+            /\bwho\s+(?:is|'s|are)\s+disandu\b/i.test(normalized) ||
+            /\bwhat\s+(?:is|does)\s+disandu(?:\s+do)?\b/i.test(normalized)
+        ) {
+            const entry = knowledgeById.get("faq-who") || knowledgeById.get("profile");
+            if (entry) {
+                const packed = packageReply(entry, false);
+                return { ...packed, confidence: 10 };
+            }
+            return {
+                text: "Disandu Perera is a **full-stack developer & UI/UX designer** with a strong **Python/backend** focus. He studies **BSc Computer Science** (Westminster via IIT), works as a **trainee software engineer at 99x**, and builds across web, research, and community tech. [About](#about) · [Journey](#journey)",
+                followUps: ["Education background", "Work experience at 99x", "How can I contact him?"],
+                entryId: "profile",
+                confidence: 10,
+            };
+        }
 
         if (/^(hi|hello|hey|yo)\b/.test(lower)) {
             conversation.lastEntryId = null;
@@ -355,8 +512,34 @@
             }
         }
 
+        if (/^full about\b/i.test(lower)) {
+            const entry = knowledgeById.get("about-page");
+            if (entry) {
+                const packed = packageReply(entry, true);
+                return { ...packed, confidence: 10 };
+            }
+        }
+
+        if (
+            /\bwhat\s+are\s+(?:his|the)\s+(?:achieve?ments?|acheive?ments?|awards?)\b/i.test(normalized) ||
+            /\b(?:his|disandu'?s?)\s+(?:achieve?ments?|acheive?ments?|awards?)\b/i.test(normalized) ||
+            /^(?:list\s+)?(?:achieve?ments?|acheive?ments?|awards?)\b/i.test(normalized)
+        ) {
+            const entry =
+                knowledgeById.get("faq-achievements") || knowledgeById.get("achievements-summary");
+            if (entry) {
+                const packed = packageReply(entry, false);
+                return { ...packed, confidence: 10 };
+            }
+        }
+
         const queryTokens = enrichQueryTokens(raw);
         if (!queryTokens.length) {
+            const phraseEntry = findEntryByPhrase(normalized);
+            if (phraseEntry) {
+                const packed = packageReply(phraseEntry, false);
+                return { ...packed, confidence: 10 };
+            }
             return {
                 text: "Try **education**, **99x**, **skills**, **Rootcode**, **DebateTutor**, or **contact**.",
                 followUps: ["Education background", "Main technical skills"],
@@ -371,7 +554,8 @@
             contact: ["contact"],
             skills: ["skills-summary"],
             fyp: (id) => id.includes("debatetutor") || id === "faq-fyp",
-            achievements: (id) => id.startsWith("ach-"),
+            achievements: (id) =>
+                id.startsWith("ach-") || id === "achievements-summary" || id === "faq-achievements",
             journey: (id) => id.startsWith("journey-"),
             projects: (id) => id.startsWith("proj-"),
             experience: (id) => id.includes("99x") || id.includes("bellvantage"),
@@ -413,6 +597,9 @@
         }
 
         if (ranked.length === 0 || ranked[0].score < CONFIDENCE_MIN) {
+            const secondary = getSecondaryReply(queryTokens, normalized, intents);
+            if (secondary) return secondary;
+
             return {
                 text: "I don't have a confident answer for that in this portfolio. Try a **specific topic** (99x, IIT, Rootcode, skills) or use the [contact form](#contact).",
                 followUps: ["What does Disandu do?", "Rootcode competition", "Contact"],
@@ -625,6 +812,7 @@
 
     function boot() {
         buildKnowledgeBase();
+        buildSecondaryKnowledge();
         ui = createWidget();
         renderChips();
 
@@ -666,6 +854,15 @@
             if (href && href.startsWith("#")) {
                 e.preventDefault();
                 setOpen(false);
+                if (href === "#about") {
+                    const aboutText = document.getElementById("about-text");
+                    const aboutExpand = document.getElementById("about-expand");
+                    if (aboutText) aboutText.classList.remove("about-text--clamped");
+                    if (aboutExpand) {
+                        aboutExpand.setAttribute("aria-expanded", "true");
+                        aboutExpand.hidden = true;
+                    }
+                }
                 const target = document.querySelector(href);
                 if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
             }

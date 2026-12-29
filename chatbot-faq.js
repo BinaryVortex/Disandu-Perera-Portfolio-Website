@@ -98,6 +98,22 @@ const CHATBOT_FAQ = [
         followUps: ["Other achievements", "Projects", "Contact Disandu"],
         weight: 2.2,
     },
+    {
+        id: "faq-achievements",
+        phrases: [
+            "what are his achievements",
+            "what are his acheivements",
+            "his achievements",
+            "his acheivements",
+            "list achievements",
+            "awards and achievements",
+            "any awards",
+        ],
+        answer:
+            "Highlights include **Rootcode Tech Triathlon 2026** (**Top 12** semi-finalist, **Top 6** grand finale of 170 teams), academic/professional certificates (Westminster foundation, project management, **Hult Prize** qualifier), and development workshops (**Quality Week 99x**, InsightX ML, Toastmasters, TED-Ed, AnalytIQ). Details in [Achievements](#achievements).",
+        followUps: ["Rootcode competition", "Education background", "Work experience at 99x"],
+        weight: 2.25,
+    },
 ];
 
 /** Maps casual wording to extra search terms (applied before scoring). */
@@ -109,6 +125,8 @@ const CHATBOT_PHRASE_ALIASES = [
     { match: "ml", terms: ["machine", "learning", "research"] },
     { match: "react", terms: ["javascript", "frontend", "projects"] },
     { match: "python", terms: ["backend", "skills"] },
-    { match: "award", terms: ["achievement", "certificate", "rootcode"] },
+    { match: "award", terms: ["achievement", "achievements", "certificate", "rootcode"] },
+    { match: "acheive", terms: ["achievement", "achievements", "award", "rootcode"] },
+    { match: "achieve", terms: ["achievement", "achievements", "award"] },
     { match: "campus expert", terms: ["github", "community", "campus"] },
 ];

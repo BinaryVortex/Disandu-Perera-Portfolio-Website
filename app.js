@@ -315,6 +315,43 @@ function initMobileNav() {
 
 initMobileNav();
 
+function initAboutExpand() {
+    const text = document.getElementById('about-text');
+    const expand = document.getElementById('about-expand');
+    if (!text || !expand) return;
+
+    const mobileQuery = window.matchMedia('(max-width: 767px)');
+
+    function applyClamp() {
+        const mobile = mobileQuery.matches;
+        const expanded = expand.getAttribute('aria-expanded') === 'true';
+        if (!mobile) {
+            text.classList.remove('about-text--clamped');
+            expand.hidden = true;
+            return;
+        }
+        if (expanded) {
+            text.classList.remove('about-text--clamped');
+            expand.hidden = true;
+            return;
+        }
+        text.classList.add('about-text--clamped');
+        expand.hidden = text.scrollHeight <= text.clientHeight + 2;
+    }
+
+    expand.addEventListener('click', () => {
+        expand.setAttribute('aria-expanded', 'true');
+        text.classList.remove('about-text--clamped');
+        expand.hidden = true;
+    });
+
+    mobileQuery.addEventListener('change', applyClamp);
+    window.addEventListener('resize', applyClamp);
+    window.requestAnimationFrame(applyClamp);
+}
+
+initAboutExpand();
+
 window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
